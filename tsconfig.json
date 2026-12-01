@@ -1,16 +1,34 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
-    "moduleResolution": "Bundler",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "moduleResolution": "bundler",
     "jsx": "react-jsx",
     "strict": true,
     "noUncheckedIndexedAccess": true,
-    "skipLibCheck": true,
+    "noImplicitOverride": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "isolatedModules": true,
     "esModuleInterop": true,
     "resolveJsonModule": true,
-    "types": ["node"]
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node", "vite/client"],
+    "paths": {
+      "Api/*": ["./client/api/*"],
+      "Components/*": ["./client/components/*"],
+      "Context/*": ["./client/context/*"],
+      "Hooks/*": ["./client/hooks/*"],
+      "Mutations/*": ["./client/mutations/*"],
+      "Styles/*": ["./client/styles/*"],
+      "Utils/*": ["./client/utils/*"],
+      "Shared/*": ["./shared/*"],
+      "Server/*": ["./server/*"],
+      "Test/*": ["./client/test/*"]
+    }
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["client", "server", "shared", "test", "vite.config.ts"]
 }
