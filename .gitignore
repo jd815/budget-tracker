@@ -1,0 +1,10 @@
+node_modules
+dist
+# Personal financial data - never commit
+data/*
+!data/.gitkeep
+*.csv
+.DS_Store
+
+# Generated against a private npm registry mirror; npm install regenerates it
+package-lock.json
