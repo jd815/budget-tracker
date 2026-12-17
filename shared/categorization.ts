@@ -24,7 +24,7 @@ export function looksLikeCompany(name: string): boolean {
 }
 
 type Matchable = Pick<Transaction, 'partner' | 'partnerAccount' | 'amount'>;
-type Categorizable = Matchable & Pick<Transaction, 'bankCategory' | 'source'>;
+type Categorizable = Matchable & Pick<Transaction, 'account' | 'bankCategory' | 'source'>;
 
 /** First matching rule wins; transfer rules are checked in list order like any other. */
 export function matchRule(tx: Matchable, rules: Rule[]): Rule | undefined {
@@ -51,18 +51,43 @@ export function matchRule(tx: Matchable, rules: Rule[]): Rule | undefined {
 	});
 }
 
-/** The savings account a transaction moves money to or from (either direction), if any. */
-export function potFor(tx: Pick<Transaction, 'partnerAccount'>, pots: SavingsPot[]): SavingsPot | undefined {
-	const acct = normalizeAccount(tx.partnerAccount);
-	if (!acct) {
-		return undefined;
+const CZECH_ACCOUNT = /^(?:(\d{1,6})-)?(\d{2,10})\/(\d{4})$/;
+const CZECH_IBAN = /^CZ\d{2}(\d{20})$/;
+
+/**
+ * One spelling for a Czech account, so "19-2000145399/0800" and its IBAN "CZ65 0800 0000 1920 0014 5399" compare
+ * equal: both become bank code + 6-digit prefix + 10-digit number. Anything else is just normalised.
+ */
+export const accountKey = (account: string): string => {
+	const normalized = normalizeAccount(account);
+	const local = CZECH_ACCOUNT.exec(normalized);
+
+	if (local) {
+		return `${local[3]}${(local[1] ?? '').padStart(6, '0')}${(local[2] ?? '').padStart(10, '0')}`;
 	}
 
-	return pots.find((p) => {
-		const want = normalizeAccount(p.account);
+	return CZECH_IBAN.exec(normalized)?.[1] ?? normalized;
+};
 
-		return want !== '' && acct.includes(want);
-	});
+/** A shorter pattern (a bank code like "0800") would match unrelated accounts. */
+const MIN_ACCOUNT_PATTERN = 6;
+
+/** True when `account` is the savings account `pattern` names (or contains it, for a distinctive part). */
+const isAccount = (account: string, pattern: string): boolean => {
+	const have = accountKey(account);
+	const want = accountKey(pattern);
+
+	return have !== '' && want.length >= MIN_ACCOUNT_PATTERN && have.includes(want);
+};
+
+/** The savings account a transaction moves money to or from (either direction), if any. */
+export function potFor(tx: Pick<Transaction, 'partnerAccount'>, pots: SavingsPot[]): SavingsPot | undefined {
+	return pots.find((pot) => isAccount(tx.partnerAccount, pot.account));
+}
+
+/** The savings account a transaction happened in, when it comes from that account's own statement. */
+export function potHolding(tx: Pick<Transaction, 'account'>, pots: SavingsPot[]): SavingsPot | undefined {
+	return pots.find((pot) => isAccount(tx.account, pot.account));
 }
 
 export type Decision = {
@@ -73,9 +98,12 @@ export type Decision = {
 	pot?: SavingsPot;
 };
 
-/** Savings accounts first, then rules (which override the bank), then the bank's wording translated via the mapping. */
+/**
+ * Savings accounts first (anything inside one, or moved to or from one), then rules (which override the bank), then
+ * the bank's wording translated via the mapping.
+ */
 export function decide(tx: Categorizable, rules: Rule[], map: CategoryMapping[], pots: SavingsPot[] = []): Decision {
-	const pot = potFor(tx, pots);
+	const pot = potHolding(tx, pots) ?? potFor(tx, pots);
 	if (pot) {
 		return { category: SAVINGS, by: 'savings', pot };
 	}

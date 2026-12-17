@@ -3,32 +3,33 @@ import { type ChangeEvent, useState } from 'react';
 import type { RulePatch } from 'Api/api';
 import type { Rule } from 'Shared/types';
 
+import { Icon } from 'Components/Icon/Icon';
 import * as S from 'Components/Rules/Rules.styles';
 import { useDeleteRule } from 'Mutations/useDeleteRule';
 import { useMoveRule } from 'Mutations/useMoveRule';
 import { useUpdateRule } from 'Mutations/useUpdateRule';
-import { CheckboxField, Code, NumberCell, Small, SmallButton } from 'Styles/primitives';
+import { CheckboxField, Code, IconButton, NumberCell, Small, SmallButton } from 'Styles/primitives';
 import { maskAccount } from 'Utils/maskAccount';
 
 type Props = { categoryListId: string; isFirst: boolean; isLast: boolean; rule: Rule; usedBy: number };
 
 const describeMatch = (rule: Rule) => {
 	if (rule.kind === 'transfer') {
-		return <em>is an outgoing transfer to a person&apos;s bank account (not a company)</em>;
+		return <>Transfer to a person&apos;s account (not a company)</>;
 	}
 
 	if (rule.kind === 'account') {
 		return (
 			<>
-				payment to account containing <Code>{maskAccount(rule.pattern ?? '')}</Code>
+				Payment to account <Code>{maskAccount(rule.pattern ?? '')}</Code>
 			</>
 		);
 	}
 
 	return (
 		<>
-			merchant name contains <Code>{rule.pattern}</Code>
-			{rule.partial && <Small> (anywhere)</Small>}
+			Merchant <Code>{rule.pattern}</Code>
+			{rule.partial && <Small> anywhere in the name</Small>}
 		</>
 	);
 };
@@ -129,22 +130,28 @@ export const RuleRow = ({ categoryListId, isFirst, isLast, rule, usedBy }: Props
 				{error && <Small> · {error.message}</Small>}
 			</td>
 			<S.Actions>
-				<SmallButton
+				<IconButton
+					aria-label="Move up"
 					disabled={isFirst}
 					onClick={() => moveRule.mutate({ direction: 'up', id: rule.id })}
-					title="Move up (checked earlier)"
+					title="Move up: checked earlier"
 				>
-					↑
-				</SmallButton>
-				<SmallButton
+					<Icon name="arrowUp" />
+				</IconButton>
+				<IconButton
+					aria-label="Move down"
 					disabled={isLast}
 					onClick={() => moveRule.mutate({ direction: 'down', id: rule.id })}
-					title="Move down (checked later)"
+					title="Move down: checked later"
 				>
-					↓
-				</SmallButton>
-				<SmallButton onClick={handleEditClick}>Edit</SmallButton>
-				<SmallButton onClick={handleDeleteClick}>Delete</SmallButton>
+					<Icon name="arrowDown" />
+				</IconButton>
+				<IconButton aria-label="Edit" onClick={handleEditClick} title="Edit">
+					<Icon name="pencil" />
+				</IconButton>
+				<IconButton $tone="danger" aria-label="Delete" onClick={handleDeleteClick} title="Delete">
+					<Icon name="trash" />
+				</IconButton>
 			</S.Actions>
 		</tr>
 	);

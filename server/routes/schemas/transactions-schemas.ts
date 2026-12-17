@@ -27,6 +27,9 @@ export const ImportResult = Type.Object({
 	total: Type.Integer(),
 });
 
+/** Which account the statement is from, for files that don't say. */
+export const ImportQuery = Type.Object({ account: Type.Optional(ShortText) });
+
 /** A category name, or null to hand the transaction back to the rules. */
 export const MoveTransactionBody = Type.Object({ category: Type.Union([ShortText, Type.Null()]) });
 export type MoveTransactionBody = Static<typeof MoveTransactionBody>;

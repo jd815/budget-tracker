@@ -137,7 +137,10 @@ Pick the right home for each piece of state:
   ```
 
 - **Use tokens, not literals.** Colours come from `colors` (CSS custom properties, so dark mode works automatically); spacing from the `spacing` scale; radii, font sizes and layout sizes from `styles/tokens.ts`. Add a token rather than a one-off hex value.
-- Reuse the primitives in `styles/primitives.ts` (`Section`, `SectionTitle`, `Muted`, `Card`, `Table`, `NumberCell`, `PrimaryButton`, `SmallButton`, `Message`, form fields) before writing new styled elements.
+- Reuse the primitives in `styles/primitives.ts` (`Section`, `SectionTitle`, `Muted`, `Card`, `Table` inside a `TableCard`, `NumberCell`, `PrimaryButton`, `SmallButton`, `IconButton`, `Badge`, `Message`, form fields) before writing new styled elements.
+- Every screen starts with `PageHeader`: the screen's name and at most one line of context (the period, a count, the one rule a user needs). Longer explanations belong in a `title` tooltip or next to the control they're about, not in a paragraph at the top.
+- Surfaces are white cards with `shadow.card` on the off-white background; only one primary (near-black) button per form. Row actions are `IconButton`s with an `aria-label`, shown on row hover or focus.
+- Icons come from `components/Icon`; add a path there rather than pulling in an icon library.
 - Props that only affect styling are transient (`$isActive`, `$tone`), so they never reach the DOM. Don't pass `$` props to plain elements.
 - Responsive rules use the shared `NARROW_SCREEN` media query; layouts should wrap (flex-wrap, auto-fit grids) rather than overflow.
 - No inline `style={{…}}` objects and no global CSS beyond `globalStyle.ts` (base elements and form controls).
@@ -153,7 +156,8 @@ Pick the right home for each piece of state:
 
 ## Formatting values
 
-- Money: always `formatMoney(amount, currency)`; never build currency strings by hand.
+- Money: always `formatMoney(amount, currency)`; never build currency strings by hand. Headline figures (stat cards, savings totals, chart legends) pass `{ isWhole: true }`; lists and totals keep the decimals.
+- Dates on screen use `formatDay` ("1 Dec 2026"); the selected period in words is `periodLabel`.
 - Currency conversion: use `toShown` / `useShownTransactions`. A transaction whose currency has no rate is left out and reported, never shown with a wrong number.
 - Dates are ISO strings (`YYYY-MM-DD`) from the API; compare them as strings and format only for display. "Today" comes from `useAppState().today` so it's fixed for the session (and in tests).
 

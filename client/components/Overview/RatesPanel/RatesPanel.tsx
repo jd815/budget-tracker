@@ -1,7 +1,8 @@
+import { Icon } from 'Components/Icon/Icon';
 import { useAppState } from 'Context/AppStateContext';
 import { useRates } from 'Hooks/useRates';
 import { DISPLAY_CURRENCIES, rateOf } from 'Shared/currency';
-import { Message, PrimaryButton } from 'Styles/primitives';
+import { Message, SmallButton } from 'Styles/primitives';
 
 import * as S from './RatesPanel.styles';
 
@@ -22,34 +23,33 @@ export const RatesPanel = () => {
 	return (
 		<S.Panel aria-label="Exchange rates">
 			<S.Head>
-				<h2>Exchange rates</h2>
-				<PrimaryButton disabled={refresh.isPending} onClick={handleRefreshClick}>
+				<div>
+					<h2>Exchange rates</h2>
+					<S.Note>
+						{rates
+							? `ECB reference rates for ${formatDate(rates.date)}, downloaded ${formatDateTime(rates.fetchedAt)}. Every amount uses these, not the rate on the day it was paid.`
+							: 'No rates downloaded yet.'}
+					</S.Note>
+				</div>
+				<SmallButton disabled={refresh.isPending} onClick={handleRefreshClick}>
+					<Icon name="refresh" size={14} />
 					{refresh.isPending ? 'Refreshing…' : 'Refresh rates'}
-				</PrimaryButton>
+				</SmallButton>
 			</S.Head>
 			{refresh.isError && <Message $tone="error">{refresh.error.message}</Message>}
-			{rates ? (
-				<>
-					<S.Rates>
-						{others.map((currency) => {
-							const rate = rateOf(currency, displayCurrency, rates);
+			{rates && (
+				<S.Rates>
+					{others.map((currency) => {
+						const rate = rateOf(currency, displayCurrency, rates);
 
-							return (
-								<S.Rate key={currency}>
-									<dt>1 {currency} =</dt>
-									<dd>{rate === undefined ? 'n/a' : `${formatRate(rate)} ${displayCurrency}`}</dd>
-								</S.Rate>
-							);
-						})}
-					</S.Rates>
-					<S.Note>
-						ECB rates for {formatDate(rates.date)} (working days only), downloaded{' '}
-						{formatDateTime(rates.fetchedAt)}. All amounts use these rates, not the rate on each
-						transaction&apos;s day.
-					</S.Note>
-				</>
-			) : (
-				<S.Note>{refresh.isPending ? 'Fetching rates…' : 'No exchange rates yet. Click Refresh rates.'}</S.Note>
+						return (
+							<S.Rate key={currency}>
+								<dt>1 {currency}</dt>
+								<dd>{rate === undefined ? 'n/a' : `${formatRate(rate)} ${displayCurrency}`}</dd>
+							</S.Rate>
+						);
+					})}
+				</S.Rates>
 			)}
 		</S.Panel>
 	);

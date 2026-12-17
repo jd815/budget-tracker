@@ -3,7 +3,9 @@ import { dirname } from 'node:path';
 
 import type { Database, Transaction } from '../../shared/types';
 
+import { CATEGORIES, SENT_TO_PEOPLE, UNCATEGORISED } from '../../shared/categories';
 import { categorize } from '../../shared/categorization';
+import { merchantKey } from '../../shared/merchant-name';
 import { DEFAULT_CATEGORY_MAP, DEFAULT_RULES } from '../constants/default-rules';
 
 /** The whole database is one JSON file. Reads are cheap; every change goes through `write`, one at a time. */
@@ -21,12 +23,58 @@ const emptyDatabase = (): Database => ({
 	version: 1,
 });
 
-/** Applies savings accounts, rules and the bank mapping to every transaction the user hasn't moved by hand. */
+/** Categories a merchant can lend to an uncategorised payment. Never "Sent to people": a card payment isn't a transfer. */
+const SPENDING_CATEGORIES: ReadonlySet<string> = new Set(CATEGORIES.filter((category) => category !== SENT_TO_PEOPLE));
+
+/** For each merchant, the spending category its payments most often have. */
+const categoriesByMerchant = (transactions: Transaction[]): Map<string, string> => {
+	const votes = new Map<string, Map<string, number>>();
+
+	for (const transaction of transactions) {
+		const key = merchantKey(transaction.partner);
+
+		if (transaction.amount < 0 && key && SPENDING_CATEGORIES.has(transaction.category)) {
+			const counts = votes.get(key) ?? new Map<string, number>();
+
+			counts.set(transaction.category, (counts.get(transaction.category) ?? 0) + 1);
+			votes.set(key, counts);
+		}
+	}
+
+	return new Map(
+		[...votes].map(([key, counts]) => [
+			key,
+			[...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? '',
+		]),
+	);
+};
+
+/**
+ * Applies savings accounts, rules and the bank mapping to every transaction the user hasn't moved by hand. A payment
+ * still uncategorised after that (Revolut's export has no categories) takes the category the same merchant has in
+ * your other transactions, so a McDonald's paid with either card lands in the same place.
+ */
 export const recategorize = (db: Database): void => {
+	const unknown: Transaction[] = [];
+
 	for (const transaction of db.transactions) {
 		if (!transaction.manual) {
 			transaction.category = categorize(transaction, db.rules, db.categoryMap, db.savings);
+
+			if (transaction.category === UNCATEGORISED && transaction.amount < 0) {
+				unknown.push(transaction);
+			}
 		}
+	}
+
+	if (unknown.length === 0) {
+		return;
+	}
+
+	const learned = categoriesByMerchant(db.transactions);
+
+	for (const transaction of unknown) {
+		transaction.category = learned.get(merchantKey(transaction.partner)) ?? UNCATEGORISED;
 	}
 };
 

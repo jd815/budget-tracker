@@ -7,12 +7,13 @@ export const Bar = styled.header`
 	top: 0;
 	z-index: 10;
 	display: flex;
-	gap: ${spacing.spacing400};
+	gap: ${spacing.spacing300};
 	align-items: center;
 	height: ${layout.topBarHeight};
-	padding: 0 ${spacing.spacing500};
+	padding: 0 32px;
 	border-bottom: 1px solid ${colors.border};
-	background: ${colors.background};
+	background: color-mix(in srgb, ${colors.background} 85%, transparent);
+	backdrop-filter: saturate(1.4) blur(10px);
 
 	${NARROW_SCREEN} {
 		position: static;
@@ -22,16 +23,25 @@ export const Bar = styled.header`
 	}
 `;
 
-export const Title = styled.h1`
-	width: 162px;
-	font-size: ${fontSize.medium};
-	white-space: nowrap;
-`;
-
-export const Search = styled.input`
+export const SearchField = styled.label`
+	position: relative;
+	display: flex;
 	flex: 1 1 280px;
+	align-items: center;
 	min-width: 160px;
-	max-width: 560px;
+	max-width: 420px;
+	color: ${colors.subtle};
+
+	svg {
+		position: absolute;
+		left: 10px;
+		pointer-events: none;
+	}
+
+	&& input {
+		width: 100%;
+		padding-left: 32px;
+	}
 
 	${NARROW_SCREEN} {
 		flex-basis: 100%;
@@ -42,7 +52,7 @@ export const Search = styled.input`
 
 export const Controls = styled.div`
 	display: flex;
-	gap: ${spacing.spacing400};
+	gap: ${spacing.spacing200};
 	align-items: center;
 	margin-left: auto;
 
@@ -62,5 +72,6 @@ export const Control = styled.label`
 
 	select {
 		max-width: 220px;
+		font-weight: 500;
 	}
 `;

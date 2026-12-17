@@ -12,8 +12,8 @@ import { sliceColorIndexes } from 'Utils/sliceColors';
 
 import * as S from './CategoryPie.styles';
 
-const SIZE = 200;
-const RADIUS = 96;
+const SIZE = 176;
+const RADIUS = 84;
 const CENTER = SIZE / 2;
 
 const point = (angle: number, radius = RADIUS) => ({
@@ -75,7 +75,7 @@ export const CategoryPie = ({ transactions }: Props) => {
 		measure === 'count' ? plural(value, 'transaction') : formatMoney(value, displayCurrency);
 	// The legend has little room: plain numbers there, the unit is in the note and the tooltip.
 	const formatLegendValue = (value: number) =>
-		measure === 'count' ? value.toLocaleString('en-GB') : formatMoney(value, displayCurrency);
+		measure === 'count' ? value.toLocaleString('en-GB') : formatMoney(value, displayCurrency, { isWhole: true });
 	const nameOf = (slice: PieSlice) =>
 		slice.folded ? `${OTHER} (${slice.folded.length} ${text.groups})` : slice.name;
 

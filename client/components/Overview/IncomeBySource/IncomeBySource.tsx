@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react';
 
 import type { Shown } from 'Utils/shown';
 
+import * as C from 'Components/ChartCard/ChartCard.styles';
 import * as B from 'Components/Overview/SpendingByCategory/CategoryBreakdown/CategoryBreakdown.styles';
 import { useAppState } from 'Context/AppStateContext';
-import { Muted, Section, SectionTitle, Small, SmallButton } from 'Styles/primitives';
+import { Muted, Small, SmallButton } from 'Styles/primitives';
 import { chartColors } from 'Styles/tokens';
 import { formatMoney } from 'Utils/formatMoney';
 import { incomeBySource } from 'Utils/merchants';
@@ -24,13 +25,15 @@ export const IncomeBySource = ({ transactions }: Props) => {
 	const visible = isShowingAll ? sources : sources.slice(0, VISIBLE_SOURCES);
 
 	return (
-		<Section aria-label="Income by source">
-			<SectionTitle>Income by source</SectionTitle>
+		<C.Card aria-label="Income by source">
+			<C.Head>
+				<h2>Income sources</h2>
+			</C.Head>
 			{sources.length === 0 ? (
 				<Muted>No income in this period.</Muted>
 			) : (
 				<>
-					<Muted>Who paid you in the selected period. Savings and own transfers aren&apos;t counted.</Muted>
+					<Muted>Who paid you. Savings and transfers between your accounts aren&apos;t income.</Muted>
 					<B.Merchants>
 						{visible.map((source) => (
 							<B.Merchant key={source.key}>
@@ -55,6 +58,6 @@ export const IncomeBySource = ({ transactions }: Props) => {
 					)}
 				</>
 			)}
-		</Section>
+		</C.Card>
 	);
 };

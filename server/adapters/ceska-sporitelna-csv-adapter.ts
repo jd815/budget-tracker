@@ -3,12 +3,15 @@ import Papa from 'papaparse';
 
 import type { Transaction } from '../../shared/types';
 
-import { ErrorCode, makeError } from '../errors/errors';
+import { normalize } from '../../shared/categorization';
+import { SAVINGS_KINDS } from '../../shared/savings';
+import { AppError, ErrorCode, makeError } from '../errors/errors';
 
 /** Identifies this export format; mappings from bank categories to ours are kept per source. */
 export const SOURCE = 'ceska-sporitelna';
 
-const REQUIRED_COLUMNS = ['Processing Date', 'Amount', 'Currency', 'Category'] as const;
+/** Savings and pension exports have no Category column, so it isn't required. */
+const REQUIRED_COLUMNS = ['Processing Date', 'Amount', 'Currency'] as const;
 const BOM = /^\uFEFF/;
 
 /** The bank exports UTF-16 LE with a BOM; fall back to UTF-8 for hand-edited files. */
@@ -54,13 +57,52 @@ type Row = Record<string, string | undefined>;
 
 const cell = (row: Row, column: string): string => (row[column] ?? '').trim();
 
-const toTransaction = (row: Row, occurrence: (key: string) => number): Transaction => {
+/** Pension statements name each row in "Transaction Type" instead of a partner. */
+const PENSION_TYPES: Record<string, string> = {
+	investovani: SAVINGS_KINDS.investing,
+	'prispevek ucastnika': SAVINGS_KINDS.ownContribution,
+	'prispevek zamestnavatele': SAVINGS_KINDS.employerContribution,
+	'statni prispevek': SAVINGS_KINDS.stateContribution,
+};
+
+/** A row without a Category comes from a savings or pension account: say what kind of row it is. */
+const savingsKind = (row: Row, amount: number): string => {
+	const type = normalize(cell(row, 'Transaction Type'));
+	const pension = PENSION_TYPES[type];
+
+	if (pension) {
+		return pension;
+	}
+
+	// A transaction type we don't know yet, or a partner: a plain transfer, never mistaken for interest.
+	if (type || cell(row, 'Partner Name') || cell(row, 'Partner Account Number') || cell(row, 'Partner IBAN')) {
+		return SAVINGS_KINDS.transfer;
+	}
+
+	// No partner: the bank's own monthly interest, and the tax withheld from it.
+	return amount < 0 ? SAVINGS_KINDS.interestTax : SAVINGS_KINDS.interest;
+};
+
+type Options = {
+	/** The account the statement is from, for exports that don't say (pension statements). */
+	account?: string;
+	hasCategory: boolean;
+};
+
+const toTransaction = (row: Row, occurrence: (key: string) => number, options: Options): Transaction => {
 	const date = parseDate(cell(row, 'Processing Date'));
 	const amount = parseAmount(cell(row, 'Amount'));
-	const partner = cell(row, 'Partner Name');
+	const partner = cell(row, 'Partner Name') || cell(row, 'Transaction Type');
 	const currency = cell(row, 'Currency');
-	const account = cell(row, 'Own Account Number');
-	const bankCategory = cell(row, 'Category') || 'Uncategorised';
+	const account = cell(row, 'Own Account Number') || options.account;
+	const bankCategory = options.hasCategory ? cell(row, 'Category') || 'Uncategorised' : savingsKind(row, amount);
+
+	if (!account) {
+		throw makeError(
+			ErrorCode.AccountRequired,
+			"This statement doesn't say which account it's from. Pick the account on the Import page and upload it again.",
+		);
+	}
 	const key = [date, partner, amount, currency, account].join('|');
 
 	return {
@@ -83,14 +125,20 @@ const toTransaction = (row: Row, occurrence: (key: string) => number): Transacti
 	};
 };
 
-/** Parses a Česká spořitelna CSV export into transactions. Throws UNSUPPORTED_FILE for anything else. */
-export const parseStatement = (file: Buffer): Transaction[] => {
+/**
+ * Parses a Česká spořitelna CSV export (current, savings or pension account) into transactions. Throws
+ * UNSUPPORTED_FILE for anything else, and ACCOUNT_REQUIRED when the file doesn't name its account and none is given.
+ */
+export const parseStatement = (file: Buffer, account?: string): Transaction[] => {
 	const parsed = Papa.parse<Row>(decodeCsv(file), { header: true, skipEmptyLines: true });
 	const headers = parsed.meta.fields ?? [];
 	const missing = REQUIRED_COLUMNS.filter((column) => !headers.includes(column));
 
 	if (missing.length > 0) {
-		throw makeError(ErrorCode.UnsupportedFile, `Unrecognised CSV format, missing columns: ${missing.join(', ')}`);
+		throw makeError(
+			ErrorCode.UnsupportedFile,
+			`Unrecognised CSV format: not a Česká spořitelna or Revolut statement (missing columns: ${missing.join(', ')})`,
+		);
 	}
 
 	const seen = new Map<string, number>();
@@ -102,10 +150,16 @@ export const parseStatement = (file: Buffer): Transaction[] => {
 		return count;
 	};
 
+	const options = { account, hasCategory: headers.includes('Category') };
+
 	return parsed.data.map((row, index) => {
 		try {
-			return toTransaction(row, occurrence);
+			return toTransaction(row, occurrence, options);
 		} catch (error) {
+			if (error instanceof AppError && error.code === ErrorCode.AccountRequired) {
+				throw error;
+			}
+
 			// Header is line 1, so data row 0 is line 2.
 			throw makeError(ErrorCode.UnsupportedFile, `Row ${index + 2}: ${(error as Error).message}`);
 		}

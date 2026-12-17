@@ -4,7 +4,7 @@ import type { Transaction } from '../../../shared/types';
 
 import { DEFAULT_CATEGORY_MAP, DEFAULT_RULES } from '../../../server/constants/default-rules';
 import { CATEGORIES, INCOME, OWN_TRANSFERS, SAVINGS, UNCATEGORISED } from '../../../shared/categories';
-import { categorize, decide, looksLikeCompany, potFor } from '../../../shared/categorization';
+import { accountKey, categorize, decide, looksLikeCompany, potFor, potHolding } from '../../../shared/categorization';
 import { makeTransaction } from '../../utils/fixtures';
 
 const categorizeWithDefaults = (overrides: Partial<Transaction>) =>
@@ -124,6 +124,25 @@ describe('decide', () => {
 		});
 		expect(decide({ ...transfer, amount: 500 }, DEFAULT_RULES, DEFAULT_CATEGORY_MAP, pots).category).toBe(SAVINGS);
 		expect(potFor(transfer, pots)?.name).toBe('Savings account');
+	});
+
+	it("Should treat everything in a savings account's own statement as Savings, whatever the account spelling", () => {
+		const pots = [{ account: 'CZ12 0800 0000 0012 3456 7890', id: 'p1', name: 'Savings account' }];
+		const toFriend = makeTransaction({ account: '1234567890/0800', amount: -2000, partner: 'Jane Doe' });
+
+		expect(potHolding(toFriend, pots)?.name).toBe('Savings account');
+		expect(decide(toFriend, DEFAULT_RULES, DEFAULT_CATEGORY_MAP, pots).category).toBe(SAVINGS);
+		expect(
+			decide({ ...toFriend, account: '9876543210/0800' }, DEFAULT_RULES, DEFAULT_CATEGORY_MAP, pots).category,
+		).not.toBe(SAVINGS);
+	});
+
+	it('Should spell a Czech account and its IBAN the same way, and ignore too-short patterns', () => {
+		expect(accountKey('19-2000145399/0800')).toBe(accountKey('CZ65 0800 0000 1920 0014 5399'));
+		expect(accountKey('1234567890/0800')).toBe('08000000001234567890');
+		expect(
+			potFor(makeTransaction({ partnerAccount: '123/0800' }), [{ account: '0800', id: 'p', name: 'x' }]),
+		).toBeUndefined();
 	});
 });
 

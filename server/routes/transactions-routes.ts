@@ -7,7 +7,13 @@ import type { RouteOptions } from './route-options';
 import { ErrorCode, makeError } from '../errors/errors';
 import * as transactionsManager from '../managers/transactions-manager';
 import { IdParams, responses } from './schemas/common-schemas';
-import { HideTransactionBody, ImportResult, MoveTransactionBody, Transaction } from './schemas/transactions-schemas';
+import {
+	HideTransactionBody,
+	ImportQuery,
+	ImportResult,
+	MoveTransactionBody,
+	Transaction,
+} from './schemas/transactions-schemas';
 
 export const transactionsRoutes: FastifyPluginCallbackTypebox<RouteOptions> = (app, { repo }, done) => {
 	app.get(
@@ -18,14 +24,24 @@ export const transactionsRoutes: FastifyPluginCallbackTypebox<RouteOptions> = (a
 
 	app.post(
 		'/api/import',
-		{ schema: { response: responses(ImportResult), summary: 'Import a bank statement (raw CSV body)' } },
+		{
+			schema: {
+				querystring: ImportQuery,
+				response: responses(ImportResult),
+				summary: 'Import a bank statement (raw CSV body); ?account= names the account when the file does not',
+			},
+		},
 		async (request) => {
 			if (!Buffer.isBuffer(request.body)) {
 				throw makeError(ErrorCode.Validation, 'Send the statement file as the raw request body');
 			}
 
 			return {
-				data: await transactionsManager.importStatement({ file: request.body, repo }),
+				data: await transactionsManager.importStatement({
+					account: request.query.account,
+					file: request.body,
+					repo,
+				}),
 				success: true as const,
 			};
 		},

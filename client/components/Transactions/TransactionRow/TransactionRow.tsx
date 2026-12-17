@@ -1,11 +1,14 @@
 import type { Shown } from 'Utils/shown';
 
 import { CategorySelect } from 'Components/CategorySelect/CategorySelect';
+import { Icon } from 'Components/Icon/Icon';
 import * as S from 'Components/Transactions/Transactions.styles';
 import { useMoveTransaction } from 'Mutations/useMoveTransaction';
 import { useSetTransactionHidden } from 'Mutations/useSetTransactionHidden';
-import { NumberCell, SmallButton } from 'Styles/primitives';
+import { sourceLabel, sourceShortLabel } from 'Shared/sources';
+import { Badge, IconButton, NumberCell } from 'Styles/primitives';
 import { formatMoney } from 'Utils/formatMoney';
+import { formatDay } from 'Utils/period';
 
 type Props = {
 	categoryOptions: string[];
@@ -26,10 +29,15 @@ export const TransactionRow = ({ categoryOptions, currency, ruleCategory, transa
 
 	return (
 		<tr>
-			<td>{transaction.date}</td>
+			<S.DateCell>{formatDay(transaction.date)}</S.DateCell>
 			<td>
-				{transaction.partner || <em>—</em>}
-				{transaction.note && <S.Note>{transaction.note}</S.Note>}
+				<S.Partner>
+					{transaction.partner || <em>No name</em>}
+					<Badge title={`${sourceLabel(transaction.source)} · ${transaction.account}`}>
+						{sourceShortLabel(transaction.source)}
+					</Badge>
+				</S.Partner>
+				{transaction.note && <S.Note title={transaction.note}>{transaction.note}</S.Note>}
 			</td>
 			<td>
 				<CategorySelect
@@ -41,7 +49,9 @@ export const TransactionRow = ({ categoryOptions, currency, ruleCategory, transa
 					resetLabel={`Back to rules (${ruleCategory})`}
 					value={transaction.category}
 				/>
-				{transaction.manual && <S.ManualBadge>manual</S.ManualBadge>}
+				{transaction.manual && (
+					<S.ManualBadge title="Moved by hand; rules leave it alone">manual</S.ManualBadge>
+				)}
 				{moveTransaction.isError && <S.Note>{moveTransaction.error.message}</S.Note>}
 			</td>
 			<NumberCell $tone={transaction.amount < 0 ? 'out' : 'in'}>
@@ -51,14 +61,14 @@ export const TransactionRow = ({ categoryOptions, currency, ruleCategory, transa
 				)}
 			</NumberCell>
 			<S.ActionCell>
-				<SmallButton
+				<IconButton
 					aria-label={`Hide ${name}`}
 					disabled={setHidden.isPending}
 					onClick={handleHide}
-					title="Leave this transaction out of every list and total. Find it again under Hidden."
+					title="Hide: leave out of every list and total"
 				>
-					Hide
-				</SmallButton>
+					<Icon name="eyeOff" />
+				</IconButton>
 				{setHidden.isError && <S.Note>{setHidden.error.message}</S.Note>}
 			</S.ActionCell>
 		</tr>

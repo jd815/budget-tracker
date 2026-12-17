@@ -34,8 +34,8 @@ export const AddRuleForm = ({ categoryListId }: Props) => {
 			<Field>
 				Match on
 				<select onChange={handleKindChange} value={rule.kind}>
-					<option value="merchant">Merchant name contains</option>
-					<option value="account">Payment to account containing</option>
+					<option value="merchant">Merchant name</option>
+					<option value="account">Account number</option>
 				</select>
 			</Field>
 			<Field>
@@ -51,22 +51,22 @@ export const AddRuleForm = ({ categoryListId }: Props) => {
 			{!isAccount && (
 				<CheckboxField>
 					<input checked={rule.partial} onChange={handlePartialChange} type="checkbox" />
-					match anywhere in the name
+					Anywhere in the name
 				</CheckboxField>
 			)}
 			<Field>
-				Goes to
+				Category
 				<input
 					list={categoryListId}
 					maxLength={60}
 					onChange={handleCategoryChange}
-					placeholder="pick or type a new one"
+					placeholder="Pick or type a new one"
 					required
 					value={rule.category}
 				/>
 			</Field>
 			<Field>
-				Why (optional)
+				Note (optional)
 				<input maxLength={200} onChange={handleNoteChange} value={rule.note} />
 			</Field>
 			<PrimaryButton disabled={addRule.isPending} type="submit">

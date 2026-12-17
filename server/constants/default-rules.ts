@@ -1,6 +1,15 @@
 import type { CategoryMapping, Rule } from '../../shared/types';
 
-import { GOING_OUT, OWN_TRANSFERS, RENAMED, SENT_TO_PEOPLE } from '../../shared/categories';
+import {
+	GOING_OUT,
+	INCOME,
+	OWN_TRANSFERS,
+	RENAMED,
+	SAVINGS,
+	SENT_TO_PEOPLE,
+	UNCATEGORISED,
+} from '../../shared/categories';
+import { REVOLUT_CATEGORIES, SOURCE as REVOLUT_SOURCE } from '../adapters/revolut-csv-adapter';
 
 /** Seeded into data/db.json the first time the app runs. Order matters: first match wins. */
 export const DEFAULT_RULES: Rule[] = [
@@ -150,6 +159,13 @@ export const DEFAULT_RULES: Rule[] = [
 		category: 'Shopping & leisure',
 		note: 'BOOM Events (boomevents.org): event ticketing platform.',
 	},
+	{
+		id: 'revolut-plan-fee',
+		kind: 'merchant',
+		pattern: 'plan fee',
+		category: 'Bills & fees',
+		note: 'Revolut charges its monthly subscription (Standard, Plus, Premium, Metal, Ultra) as "<Plan> plan fee".',
+	},
 	// Money moved to your own accounts is not spending; the purchases show up when that account's statement is imported.
 	{
 		id: 'revolut-topup',
@@ -190,6 +206,7 @@ const CS_BANK_CATEGORIES = [
 	'Cosmetics & appearance',
 	'Doctors & hospital',
 	'Drugstores',
+	'Employer contribution',
 	'Entertainment electronics',
 	'Fashion',
 	'Fees',
@@ -197,6 +214,9 @@ const CS_BANK_CATEGORIES = [
 	'Gifts',
 	'Groceries',
 	'Health insurance',
+	'Interest',
+	'Interest tax',
+	'Investing',
 	'Hobbies & garden',
 	'Hobbies & sport',
 	'Improvements & furniture',
@@ -210,6 +230,7 @@ const CS_BANK_CATEGORIES = [
 	'Other living expenses',
 	'Other transport expenses',
 	'Other various expenses',
+	'Own contribution',
 	'Own transfers',
 	'Parking',
 	'Penalties & governments',
@@ -224,22 +245,48 @@ const CS_BANK_CATEGORIES = [
 	'Savings',
 	'Savings income',
 	'Shoes',
+	'State contribution',
 	'TV',
 	'Taxi',
 	"Tobacconist's",
 	'Toys & games',
+	'Transfer',
 	'Travel expenses',
 	'Uncategorised',
 	'Uncategorised online shops',
 	'Web services',
 ];
 
-/** Bank wording -> our consolidated names. Add a block per bank so every source lands in the same categories. */
-export const DEFAULT_CATEGORY_MAP: CategoryMapping[] = CS_BANK_CATEGORIES.map((bankCategory) => {
-	const category = RENAMED[bankCategory];
-	if (!category) {
-		throw new Error(`No consolidated category for bank category "${bankCategory}"`);
-	}
+/**
+ * Revolut's statement only says Merchant / Top up / Exchange / ATM / Others (the adapter splits transfers to and from
+ * people out of Others). Merchants carry no category, so they start as Uncategorised and are left to the rules.
+ */
+const REVOLUT_CATEGORY_MAP: Record<string, string> = {
+	[REVOLUT_CATEGORIES.atm]: 'Cash',
+	[REVOLUT_CATEGORIES.commodityPurchase]: SAVINGS,
+	// Converting between your own currency accounts moves money, it doesn't spend it.
+	[REVOLUT_CATEGORIES.exchange]: OWN_TRANSFERS,
+	[REVOLUT_CATEGORIES.merchant]: UNCATEGORISED,
+	[REVOLUT_CATEGORIES.others]: UNCATEGORISED,
+	// Top-ups come from your own card; the bank they come from already counts them as an own transfer.
+	[REVOLUT_CATEGORIES.topUp]: OWN_TRANSFERS,
+	[REVOLUT_CATEGORIES.transferIn]: INCOME,
+	[REVOLUT_CATEGORIES.transferOut]: SENT_TO_PEOPLE,
+};
 
-	return { source: CS, bankCategory, category };
-});
+/** Bank wording -> our consolidated names. Add a block per bank so every source lands in the same categories. */
+export const DEFAULT_CATEGORY_MAP: CategoryMapping[] = [
+	...CS_BANK_CATEGORIES.map((bankCategory) => {
+		const category = RENAMED[bankCategory];
+		if (!category) {
+			throw new Error(`No consolidated category for bank category "${bankCategory}"`);
+		}
+
+		return { source: CS, bankCategory, category };
+	}),
+	...Object.entries(REVOLUT_CATEGORY_MAP).map(([bankCategory, category]) => ({
+		source: REVOLUT_SOURCE,
+		bankCategory,
+		category,
+	})),
+];

@@ -1,11 +1,14 @@
 import type { Shown } from 'Utils/shown';
 
+import { Icon } from 'Components/Icon/Icon';
+import { PageHeader } from 'Components/PageHeader/PageHeader';
 import * as S from 'Components/Transactions/Transactions.styles';
 import { useAppState } from 'Context/AppStateContext';
 import { useShownTransactions } from 'Hooks/useShownTransactions';
 import { useSetTransactionHidden } from 'Mutations/useSetTransactionHidden';
-import { Muted, NumberCell, Section, SectionTitle, SmallButton, Table } from 'Styles/primitives';
+import { Muted, NumberCell, Section, SmallButton, Table, TableCard } from 'Styles/primitives';
 import { formatMoney } from 'Utils/formatMoney';
+import { formatDay } from 'Utils/period';
 
 const HiddenRow = ({ currency, transaction }: { currency: string; transaction: Shown }) => {
 	const setHidden = useSetTransactionHidden();
@@ -14,9 +17,9 @@ const HiddenRow = ({ currency, transaction }: { currency: string; transaction: S
 
 	return (
 		<tr>
-			<td>{transaction.date}</td>
+			<S.DateCell>{formatDay(transaction.date)}</S.DateCell>
 			<td>
-				{transaction.partner || <em>—</em>}
+				<S.Partner>{transaction.partner || <em>No name</em>}</S.Partner>
 				{transaction.note && <S.Note>{transaction.note}</S.Note>}
 			</td>
 			<td>{transaction.category}</td>
@@ -32,6 +35,7 @@ const HiddenRow = ({ currency, transaction }: { currency: string; transaction: S
 					disabled={setHidden.isPending}
 					onClick={handleUnhide}
 				>
+					<Icon name="eye" size={14} />
 					Unhide
 				</SmallButton>
 				{setHidden.isError && <S.Note>{setHidden.error.message}</S.Note>}
@@ -48,32 +52,33 @@ export const Hidden = () => {
 
 	return (
 		<Section>
-			<SectionTitle>Hidden</SectionTitle>
-			<Muted>
-				These transactions are left out of the Overview, Savings and Transactions, whatever the period. Hide one
-				from the Transactions list; Unhide brings it back.
-			</Muted>
+			<PageHeader
+				description="Left out of every list and total, whatever the period. Hide a transaction from the Transactions list."
+				title="Hidden"
+			/>
 			{rows.length === 0 ? (
 				<Muted>{isLoaded ? 'Nothing is hidden.' : 'Loading transactions…'}</Muted>
 			) : (
-				<Table>
-					<thead>
-						<tr>
-							<th>Date</th>
-							<th>Partner</th>
-							<th>Category</th>
-							<S.NumberHeader>Amount</S.NumberHeader>
-							<th>
-								<S.VisuallyHidden>Actions</S.VisuallyHidden>
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						{rows.map((transaction) => (
-							<HiddenRow currency={displayCurrency} key={transaction.id} transaction={transaction} />
-						))}
-					</tbody>
-				</Table>
+				<TableCard>
+					<Table>
+						<thead>
+							<tr>
+								<th>Date</th>
+								<th>Merchant</th>
+								<th>Category</th>
+								<S.NumberHeader>Amount</S.NumberHeader>
+								<th>
+									<S.VisuallyHidden>Actions</S.VisuallyHidden>
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							{rows.map((transaction) => (
+								<HiddenRow currency={displayCurrency} key={transaction.id} transaction={transaction} />
+							))}
+						</tbody>
+					</Table>
+				</TableCard>
 			)}
 		</Section>
 	);

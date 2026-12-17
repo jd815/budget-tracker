@@ -1,34 +1,40 @@
 import { type ChangeEvent, useState } from 'react';
 
 import type { SavingsPot } from 'Shared/types';
+import type { SavingsEffect, SavingsRow, SavingsSummary } from 'Utils/savings';
 import type { Shown } from 'Utils/shown';
 
+import { Icon } from 'Components/Icon/Icon';
 import { useDeleteSavingsAccount } from 'Mutations/useDeleteSavingsAccount';
 import { useUpdateSavingsAccount } from 'Mutations/useUpdateSavingsAccount';
-import { Card, Message, NumberCell, Small, SmallButton, Table } from 'Styles/primitives';
+import { Badge, Card, IconButton, Message, NumberCell, Small, SmallButton, Table } from 'Styles/primitives';
 import { formatMoney } from 'Utils/formatMoney';
 import { maskAccount } from 'Utils/maskAccount';
+import { formatDay } from 'Utils/period';
 
 import * as S from './SavingsAccountCard.styles';
 
-export type SavingsTotals = { paidIn: number; takenOut: number };
+const EFFECT_LABELS: Record<Exclude<SavingsEffect, 'growth'>, string> = { paidIn: 'Paid in', takenOut: 'Taken out' };
 
-export const savingsTotals = (transfers: Shown[]): SavingsTotals => ({
-	paidIn: transfers.reduce((sum, transfer) => (transfer.amount < 0 ? sum - transfer.amount : sum), 0),
-	takenOut: transfers.reduce((sum, transfer) => (transfer.amount > 0 ? sum + transfer.amount : sum), 0),
-});
+/** "Paid in" / "Taken out", or for growth what it was: interest, its tax, a state contribution. */
+const describeRow = ({ effect, transaction }: SavingsRow<Shown>) =>
+	effect === 'growth' ? transaction.bankCategory : EFFECT_LABELS[effect];
 
-/** `pot` is missing for transfers moved to Savings by hand, which can't be edited as an account. */
-type Props = { currency: string; pot?: SavingsPot; transfers: Shown[] };
+/**
+ * `pot` is missing for savings that aren't transfers to a savings account (moved to Savings by hand, or metal bought
+ * in Revolut); they can't be edited as an account.
+ */
+type Props = { currency: string; pot?: SavingsPot; summary: SavingsSummary<Shown> };
 
-export const SavingsAccountCard = ({ currency, pot, transfers }: Props) => {
+export const SavingsAccountCard = ({ currency, pot, summary }: Props) => {
 	const [isEditing, setIsEditing] = useState(false);
 	const [draft, setDraft] = useState({ account: pot?.account ?? '', name: pot?.name ?? '' });
 	const updateSavingsAccount = useUpdateSavingsAccount();
 	const deleteSavingsAccount = useDeleteSavingsAccount();
-	const { paidIn, takenOut } = savingsTotals(transfers);
-	const lastTransfer = transfers[0]?.date; // newest first
+	const { growth, paidIn, rows, takenOut } = summary;
+	const lastMovement = rows[0]?.transaction.date; // newest first
 	const money = (amount: number, inCurrency = currency) => formatMoney(amount, inCurrency);
+	const whole = (amount: number) => formatMoney(amount, currency, { isWhole: true });
 
 	const handleEditClick = () => {
 		setDraft({ account: pot?.account ?? '', name: pot?.name ?? '' });
@@ -56,7 +62,7 @@ export const SavingsAccountCard = ({ currency, pot, transfers }: Props) => {
 	const error = updateSavingsAccount.error ?? deleteSavingsAccount.error;
 
 	return (
-		<Card aria-label={pot?.name ?? 'Moved to Savings by hand'} as="section">
+		<Card aria-label={pot?.name ?? 'Other savings'} as="section">
 			<S.Head>
 				{isEditing ? (
 					<S.EditFields>
@@ -67,80 +73,101 @@ export const SavingsAccountCard = ({ currency, pot, transfers }: Props) => {
 							onChange={handleAccountChange}
 							value={draft.account}
 						/>
+						<SmallButton onClick={handleSaveClick}>Save</SmallButton>
+						<SmallButton onClick={() => setIsEditing(false)}>Cancel</SmallButton>
 					</S.EditFields>
 				) : (
-					<span>
-						<strong>{pot?.name ?? 'Moved to Savings by hand'}</strong>
-						{pot && <Small> account {maskAccount(pot.account)}</Small>}
-					</span>
-				)}
-				{pot && (
-					<span>
-						{isEditing ? (
-							<>
-								<SmallButton onClick={handleSaveClick}>Save</SmallButton>
-								<SmallButton onClick={() => setIsEditing(false)}>Cancel</SmallButton>
-							</>
+					<S.Title>
+						<strong>{pot?.name ?? 'Other savings'}</strong>
+						{pot ? (
+							<Badge>{maskAccount(pot.account)}</Badge>
 						) : (
-							<>
-								<SmallButton onClick={handleEditClick}>Edit</SmallButton>
-								<SmallButton onClick={handleDeleteClick}>Delete</SmallButton>
-							</>
+							<Small>moved by hand, or metal bought in Revolut</Small>
 						)}
-					</span>
+						{pot && (
+							<S.Tools>
+								<IconButton aria-label="Edit" onClick={handleEditClick} title="Edit">
+									<Icon name="pencil" />
+								</IconButton>
+								<IconButton
+									$tone="danger"
+									aria-label="Delete"
+									onClick={handleDeleteClick}
+									title="Delete"
+								>
+									<Icon name="trash" />
+								</IconButton>
+							</S.Tools>
+						)}
+					</S.Title>
 				)}
+				<S.Net>
+					<span>Net saved</span>
+					<strong>{whole(paidIn - takenOut + growth)}</strong>
+				</S.Net>
 			</S.Head>
 			{error && <Message $tone="error">{error.message}</Message>}
 
 			<S.Stats>
 				<div>
 					<dt>Paid in</dt>
-					<dd>{money(paidIn)}</dd>
+					<dd>{whole(paidIn)}</dd>
 				</div>
 				<div>
 					<dt>Taken out</dt>
-					<dd>{money(takenOut)}</dd>
+					<dd>{whole(takenOut)}</dd>
 				</div>
+				{growth !== 0 && (
+					<div>
+						<dt>Interest & bonuses</dt>
+						<dd>{whole(growth)}</dd>
+					</div>
+				)}
 				<div>
-					<dt>Net saved</dt>
-					<dd>{money(paidIn - takenOut)}</dd>
-				</div>
-				<div>
-					<dt>Transfers</dt>
-					<dd>{transfers.length}</dd>
-					{lastTransfer && <Small>last {lastTransfer}</Small>}
+					<dt>Last movement</dt>
+					<dd>{lastMovement ? formatDay(lastMovement) : '—'}</dd>
 				</div>
 			</S.Stats>
 
-			{transfers.length > 0 && (
+			{rows.length > 0 && (
 				<S.Transfers>
 					<summary>
-						Show {transfers.length} transfer{transfers.length === 1 ? '' : 's'}
+						{rows.length} movement{rows.length === 1 ? '' : 's'}
 					</summary>
 					<Table>
 						<thead>
 							<tr>
 								<th>Date</th>
-								<th>Direction</th>
-								<th>Amount</th>
+								<th>What</th>
+								<S.NumberHeader>Amount</S.NumberHeader>
 							</tr>
 						</thead>
 						<tbody>
-							{transfers.map((transfer) => (
-								<tr key={transfer.id}>
-									<td>{transfer.date}</td>
-									<td>{transfer.amount < 0 ? 'Paid in' : 'Taken out'}</td>
-									<NumberCell>
-										{money(Math.abs(transfer.amount))}
-										{transfer.original.currency !== currency && (
-											<Small>
-												<br />
-												{money(Math.abs(transfer.original.amount), transfer.original.currency)}
-											</Small>
-										)}
-									</NumberCell>
-								</tr>
-							))}
+							{rows.map((row) => {
+								const { transaction } = row;
+								// Growth keeps its sign (tax is negative); transfers show as plain amounts.
+								const shownAmount = (amount: number) =>
+									row.effect === 'growth' ? amount : Math.abs(amount);
+
+								return (
+									<tr key={transaction.id}>
+										<td>{formatDay(transaction.date)}</td>
+										<td>{describeRow(row)}</td>
+										<NumberCell>
+											{money(shownAmount(transaction.amount))}
+											{transaction.original.currency !== currency && (
+												<Small>
+													<br />
+													{money(
+														shownAmount(transaction.original.amount),
+														transaction.original.currency,
+													)}
+												</Small>
+											)}
+										</NumberCell>
+									</tr>
+								);
+							})}
 						</tbody>
 					</Table>
 				</S.Transfers>

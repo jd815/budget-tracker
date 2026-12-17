@@ -1,5 +1,6 @@
 import styled from 'styled-components';
 
+import { Icon } from 'Components/Icon/Icon';
 import { colors } from 'Styles/tokens';
 import { nextSort, type Sort, type SortKey } from 'Utils/sortRows';
 
@@ -20,15 +21,19 @@ const HeaderButton = styled.button<{ $isActive: boolean; $isNumeric: boolean }>`
 	}
 
 	&:focus-visible {
-		outline: 2px solid ${colors.accent};
-		outline-offset: 2px;
+		box-shadow: 0 0 0 3px color-mix(in srgb, ${colors.focus} 35%, transparent);
+	}
+
+	&:hover > span {
+		opacity: 1;
 	}
 `;
 
 const Arrow = styled.span<{ $isActive: boolean }>`
-	color: ${({ $isActive }) => ($isActive ? colors.accent : 'inherit')};
-	font-size: 0.7rem;
-	opacity: ${({ $isActive }) => ($isActive ? 1 : 0.45)};
+	display: inline-flex;
+	color: ${({ $isActive }) => ($isActive ? colors.text : colors.subtle)};
+	opacity: ${({ $isActive }) => ($isActive ? 1 : 0)};
+	transition: opacity 0.12s ease;
 `;
 
 const NumericHeader = styled.th`
@@ -39,13 +44,9 @@ const NumericHeader = styled.th`
 
 type Props = { isNumeric?: boolean; label: string; onSortChange: (sort: Sort) => void; sort: Sort; sortKey: SortKey };
 
-const arrowFor = (sort: Sort, isActive: boolean): string => {
-	if (!isActive) {
-		return '↕';
-	}
-
-	return sort.direction === 'asc' ? '▲' : '▼';
-};
+const arrowFor = (sort: Sort, isActive: boolean) => (
+	<Icon name={isActive && sort.direction === 'asc' ? 'arrowUp' : 'arrowDown'} size={12} />
+);
 
 /** A column header you click to sort by it, and click again to reverse. */
 export const SortableHeader = ({ isNumeric = false, label, onSortChange, sort, sortKey }: Props) => {

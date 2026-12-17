@@ -106,6 +106,17 @@ export const RENAMED: Record<string, string> = {
 	]),
 	...group(INCOME, [INCOME, 'Salary', 'Other income', 'Reimbursement', 'Other irregular income', 'Cash deposit']),
 	...group(OWN_TRANSFERS, [OWN_TRANSFERS]),
-	...group(SAVINGS, [SAVINGS, 'Savings income', 'Pension investment']),
-	...group(UNCATEGORISED, [UNCATEGORISED, 'Other various expenses']),
+	// The last six are rows of a savings or pension account's own statement (see shared/savings.ts).
+	...group(SAVINGS, [
+		SAVINGS,
+		'Savings income',
+		'Pension investment',
+		'Interest',
+		'Interest tax',
+		'State contribution',
+		'Own contribution',
+		'Employer contribution',
+		'Investing',
+	]),
+	...group(UNCATEGORISED, [UNCATEGORISED, 'Other various expenses', 'Transfer']),
 };

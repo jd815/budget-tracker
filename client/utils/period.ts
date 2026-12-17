@@ -57,3 +57,36 @@ export function filterByPeriod<T extends { date: string }>(
 export function monthOptions(dates: string[], today: string): string[] {
 	return [...new Set([today.slice(0, 7), ...dates.map((d) => d.slice(0, 7))])].sort((a, b) => b.localeCompare(a));
 }
+
+const shortDate = (iso: string, withYear: boolean) =>
+	new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', {
+		day: 'numeric',
+		month: 'short',
+		year: withYear ? 'numeric' : undefined,
+	});
+
+/** "December 2026", "Last 30 days", "All time", "3 Nov – 9 Dec 2026": the selected period in words. */
+export const periodLabel = (period: Period, today: string, custom: CustomRange): string => {
+	if (period.startsWith('month:')) {
+		return monthLabel(period.slice(6));
+	}
+
+	switch (period) {
+		case '7d':
+			return 'Last 7 days';
+		case '30d':
+			return 'Last 30 days';
+		case '365d':
+			return 'Last 365 days';
+		case 'all':
+			return 'All time';
+		default: {
+			const { from = today, to = today } = periodRange(period, today, custom);
+
+			return `${shortDate(from, from.slice(0, 4) !== to.slice(0, 4))} – ${shortDate(to, true)}`;
+		}
+	}
+};
+
+/** "1 Dec 2026" for a table cell. */
+export const formatDay = (iso: string): string => shortDate(iso, true);

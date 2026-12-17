@@ -1,5 +1,7 @@
 /** Every error the API returns has one of these codes. A const object rather than an enum (enums are banned by lint). */
 export const ErrorCode = {
+	/** The statement doesn't say which account it's from; the client should ask. */
+	AccountRequired: 'ACCOUNT_REQUIRED',
 	Conflict: 'CONFLICT',
 	Internal: 'INTERNAL_ERROR',
 	NotFound: 'NOT_FOUND',
@@ -11,6 +13,7 @@ export const ErrorCode = {
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 
 const STATUS_BY_CODE: Record<ErrorCode, number> = {
+	[ErrorCode.AccountRequired]: 400,
 	[ErrorCode.Conflict]: 409,
 	[ErrorCode.Internal]: 500,
 	[ErrorCode.NotFound]: 404,

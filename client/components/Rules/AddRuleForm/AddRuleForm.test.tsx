@@ -12,7 +12,7 @@ describe(AddRuleForm.name, () => {
 		const { user } = renderWithProviders(<AddRuleForm categoryListId="categories" />);
 
 		await user.type(screen.getByRole('textbox', { name: 'Merchant text' }), 'mistro');
-		await user.type(screen.getByRole('combobox', { name: 'Goes to' }), 'Eating out');
+		await user.type(screen.getByRole('combobox', { name: 'Category' }), 'Eating out');
 		await user.click(screen.getByRole('button', { name: 'Add rule' }));
 
 		expect(requests).toEqual([
@@ -30,7 +30,7 @@ describe(AddRuleForm.name, () => {
 		const { user } = renderWithProviders(<AddRuleForm categoryListId="categories" />);
 
 		await user.type(screen.getByRole('textbox', { name: 'Merchant text' }), 'Cafe 80');
-		await user.type(screen.getByRole('combobox', { name: 'Goes to' }), 'Going out');
+		await user.type(screen.getByRole('combobox', { name: 'Category' }), 'Going out');
 		await user.click(screen.getByRole('button', { name: 'Add rule' }));
 
 		expect(await screen.findByText('A rule for "Cafe 80" already exists')).toBeInTheDocument();
@@ -40,11 +40,11 @@ describe(AddRuleForm.name, () => {
 		mockApi();
 		const { user } = renderWithProviders(<AddRuleForm categoryListId="categories" />);
 
-		expect(screen.getByRole('checkbox', { name: /match anywhere/ })).toBeInTheDocument();
+		expect(screen.getByRole('checkbox', { name: /Anywhere in the name/ })).toBeInTheDocument();
 
 		await user.selectOptions(screen.getByRole('combobox', { name: 'Match on' }), 'account');
 
-		expect(screen.queryByRole('checkbox', { name: /match anywhere/ })).not.toBeInTheDocument();
+		expect(screen.queryByRole('checkbox', { name: /Anywhere in the name/ })).not.toBeInTheDocument();
 		expect(screen.getByRole('textbox', { name: 'Account number or IBAN' })).toBeInTheDocument();
 	});
 });

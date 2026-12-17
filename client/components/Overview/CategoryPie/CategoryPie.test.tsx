@@ -29,7 +29,7 @@ describe(CategoryPie.name, () => {
 		renderWithProviders(<CategoryPie transactions={transactions} />);
 
 		expect(screen.getByRole('button', { name: 'Amount' })).toHaveAttribute('aria-pressed', 'true');
-		expect(legend()[0]).toBe('RentCZK 20,000.0092%');
+		expect(legend()[0]).toBe('RentCZK 20,00092%');
 	});
 
 	it('counts payments per category, five by name and the rest as Other', async () => {
@@ -55,6 +55,6 @@ describe(CategoryPie.name, () => {
 		await user.click(screen.getByRole('button', { name: 'Income' }));
 
 		expect(screen.getByRole('heading', { name: 'Income by source' })).toBeInTheDocument();
-		expect(legend()).toEqual(['ACME s.r.oCZK 50,000.0096%', 'Jane DoeCZK 2,000.004%']);
+		expect(legend()).toEqual(['ACME s.r.oCZK 50,00096%', 'Jane DoeCZK 2,0004%']);
 	});
 });

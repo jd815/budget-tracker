@@ -45,7 +45,8 @@ const transactions = [
 const partnersInOrder = () =>
 	within(screen.getAllByRole('rowgroup')[1]!)
 		.getAllByRole('row')
-		.map((row) => within(row).getAllByRole('cell')[1]?.textContent);
+		// The merchant cell also shows which bank the row came from; compare the name only.
+		.map((row) => within(row).getAllByRole('cell')[1]?.textContent.replace('ČS', ''));
 
 describe(Transactions.name, () => {
 	it('lists the selected period and sorts by amount, biggest spending first', async () => {
@@ -67,7 +68,7 @@ describe(Transactions.name, () => {
 		await screen.findByText('BILLA');
 		const footer = within(screen.getAllByRole('rowgroup')[2]!);
 
-		expect(footer.getByText(/Total spent/)).toHaveTextContent('3 transactions');
+		expect(footer.getByText(/^Spent/)).toHaveTextContent('3 transactions');
 		expect(footer.getByText('CZK 1,020.00')).toBeInTheDocument();
 		expect(footer.getByText(/not counted/)).toHaveTextContent('CZK 45,000.00');
 	});

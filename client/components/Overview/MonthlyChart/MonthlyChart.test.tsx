@@ -20,7 +20,7 @@ describe(MonthlyChart.name, () => {
 		mockApi();
 		const { user } = renderWithProviders(<MonthlyChart transactions={transactions} />);
 
-		expect(screen.getByText(/The 12 months up to December 2026/)).toBeInTheDocument();
+		expect(screen.getByText(/12 months to December 2026/)).toBeInTheDocument();
 
 		await user.hover(screen.getByLabelText(/^November 2026:/));
 		const tooltip = within(screen.getByRole('tooltip'));

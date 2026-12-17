@@ -1,16 +1,16 @@
 import styled from 'styled-components';
 
-import { colors, fontSize, radius, spacing } from 'Styles/tokens';
+import { colors, fontSize, radius, shadow, spacing } from 'Styles/tokens';
 
 /** Shared chart chrome: card, header, legend, tooltip and the small view toggles. */
 
 export const Card = styled.section`
 	position: relative;
 	min-width: 0;
-	padding: ${spacing.spacing400};
-	border: 1px solid ${colors.border};
+	padding: 18px 20px 16px;
 	border-radius: ${radius.large};
 	background: ${colors.surface};
+	box-shadow: ${shadow.card};
 `;
 
 export const Head = styled.div`
@@ -19,10 +19,11 @@ export const Head = styled.div`
 	gap: ${spacing.spacing200} ${spacing.spacing400};
 	align-items: baseline;
 	justify-content: space-between;
-	margin-bottom: ${spacing.spacing200};
+	margin-bottom: ${spacing.spacing100};
 
 	h2 {
-		font-size: 1rem;
+		font-size: ${fontSize.heading};
+		font-weight: 600;
 	}
 `;
 
@@ -38,8 +39,8 @@ export const Legend = styled.ul`
 	gap: ${spacing.spacing100} ${spacing.spacing400};
 	margin: 0 0 ${spacing.spacing200};
 	padding: 0;
-	color: ${colors.text};
-	font-size: ${fontSize.small};
+	color: ${colors.muted};
+	font-size: ${fontSize.xsmall};
 	list-style: none;
 `;
 
@@ -50,10 +51,10 @@ export const LegendItem = styled.li`
 `;
 
 export const Swatch = styled.span<{ $color: string }>`
-	width: 10px;
-	height: 10px;
+	width: 8px;
+	height: 8px;
 	flex: none;
-	border-radius: 2px;
+	border-radius: 50%;
 	background: ${({ $color }) => $color};
 `;
 
@@ -64,8 +65,8 @@ export const Tooltip = styled.div`
 	padding: ${spacing.spacing200} 10px;
 	border: 1px solid ${colors.border};
 	border-radius: ${radius.medium};
-	background: ${colors.background};
-	box-shadow: 0 4px 14px rgb(0 0 0 / 12%);
+	background: ${colors.surface};
+	box-shadow: ${shadow.raised};
 	font-size: ${fontSize.small};
 	pointer-events: none;
 	transform: translateX(-50%);
@@ -99,25 +100,37 @@ export const LineKey = styled.span<{ $color: string }>`
 	background: ${({ $color }) => $color};
 `;
 
+/** A segmented control: a sunken track with the selected option raised. */
 export const Toggle = styled.div`
 	display: inline-flex;
-	overflow: hidden;
-	border: 1px solid ${colors.border};
-	border-radius: ${radius.small};
+	gap: 2px;
+	padding: 2px;
+	border-radius: ${radius.medium};
+	background: ${colors.surfaceMuted};
 `;
 
 export const ToggleButton = styled.button`
-	padding: 3px 10px;
+	height: 24px;
+	padding: 0 10px;
 	border: 0;
+	border-radius: 6px;
 	background: none;
 	color: ${colors.muted};
 	cursor: pointer;
 	font: inherit;
 	font-size: ${fontSize.xsmall};
+	font-weight: 500;
+	transition:
+		background-color 0.12s ease,
+		color 0.12s ease;
+
+	&:hover {
+		color: ${colors.text};
+	}
 
 	&[aria-pressed='true'] {
-		background: ${colors.background};
+		background: ${colors.surface};
+		box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
 		color: ${colors.text};
-		font-weight: 600;
 	}
 `;

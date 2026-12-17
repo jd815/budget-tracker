@@ -3,11 +3,10 @@ import styled from 'styled-components';
 import { chartColors, colors, fontSize, NARROW_SCREEN, radius, spacing } from 'Styles/tokens';
 
 export const Panel = styled.div`
-	margin: ${spacing.spacing100} 0 ${spacing.spacing300} ${spacing.spacing400};
-	padding: ${spacing.spacing300} ${spacing.spacing400};
-	border-left: 3px solid ${colors.accent};
-	border-radius: 0 ${radius.medium} ${radius.medium} 0;
-	background: ${colors.surface};
+	margin: 2px 0 ${spacing.spacing200};
+	padding: ${spacing.spacing200} ${spacing.spacing300} ${spacing.spacing300};
+	border: 1px solid ${colors.border};
+	border-radius: ${radius.medium};
 `;
 
 export const Merchants = styled.ol`
@@ -20,11 +19,11 @@ export const Merchants = styled.ol`
 
 export const Merchant = styled.li`
 	display: grid;
-	grid-template-columns: minmax(140px, 220px) 1fr 70px 150px;
+	grid-template-columns: minmax(120px, 1.2fr) 1fr 40px auto;
 	gap: ${spacing.spacing300};
 	align-items: center;
-	padding: ${spacing.spacing50} 0;
-	font-size: 0.92rem;
+	padding: 3px 0;
+	font-size: ${fontSize.small};
 
 	${NARROW_SCREEN} {
 		grid-template-columns: 1fr auto;
@@ -39,9 +38,9 @@ export const Name = styled.span`
 
 export const Track = styled.span`
 	overflow: hidden;
-	height: 6px;
-	border-radius: 3px;
-	background: ${colors.border};
+	height: 4px;
+	border-radius: 2px;
+	background: ${colors.surfaceMuted};
 
 	${NARROW_SCREEN} {
 		display: none;
@@ -53,13 +52,14 @@ export const Fill = styled.span<{ $color?: string; $share: number }>`
 	display: block;
 	width: ${({ $share }) => $share * 100}%;
 	height: 100%;
+	border-radius: 2px;
 	background: ${({ $color = chartColors.spent }) => $color};
-	opacity: 0.7;
 `;
 
 export const Count = styled.span`
-	color: ${colors.muted};
+	color: ${colors.subtle};
 	font-size: ${fontSize.xsmall};
+	font-variant-numeric: tabular-nums;
 	text-align: right;
 
 	${NARROW_SCREEN} {
@@ -70,6 +70,14 @@ export const Count = styled.span`
 export const Amount = styled.span`
 	font-variant-numeric: tabular-nums;
 	text-align: right;
+	white-space: nowrap;
+
+	small {
+		display: inline-block;
+		min-width: 34px;
+		margin-left: 6px;
+		color: ${colors.subtle};
+	}
 `;
 
 export const Footer = styled.div`

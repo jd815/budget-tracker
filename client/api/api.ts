@@ -49,8 +49,9 @@ export const fetchTransactions = async () => await request<Transaction[]>('/api/
 export const fetchRulesConfig = async () => await request<RulesConfig>('/api/rules');
 export const fetchRates = async () => await request<null | RatesSnapshot>('/api/rates');
 
-export const importStatement = async (file: File) =>
-	await request<ImportResult>('/api/import', {
+/** `account` names the account for statements that don't say (pension exports); the file decides otherwise. */
+export const importStatement = async ({ account, file }: { account?: string; file: File }) =>
+	await request<ImportResult>(account ? `/api/import?account=${encodeURIComponent(account)}` : '/api/import', {
 		body: await file.arrayBuffer(),
 		headers: { 'content-type': 'application/octet-stream' },
 		method: 'POST',

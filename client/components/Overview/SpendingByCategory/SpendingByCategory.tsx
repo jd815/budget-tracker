@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react';
 
 import type { Shown } from 'Utils/shown';
 
+import * as C from 'Components/ChartCard/ChartCard.styles';
 import { useAppState } from 'Context/AppStateContext';
-import { Muted, Section, SectionTitle, Small } from 'Styles/primitives';
+import { Muted, Small } from 'Styles/primitives';
 import { formatMoney } from 'Utils/formatMoney';
 import { spendByCategory, totals } from 'Utils/totals';
 
@@ -35,9 +36,11 @@ export const SpendingByCategory = ({ transactions }: Props) => {
 	};
 
 	return (
-		<Section>
-			<SectionTitle>Spending by category</SectionTitle>
-			<Muted>Click a category to see where the money went.</Muted>
+		<C.Card aria-label="Categories">
+			<C.Head>
+				<h2>Categories</h2>
+			</C.Head>
+			<Muted>Open a category to see its merchants.</Muted>
 			<S.Bars>
 				{categories.map(({ category, total }) => {
 					const isExpanded = expanded.has(category);
@@ -77,6 +80,6 @@ export const SpendingByCategory = ({ transactions }: Props) => {
 					);
 				})}
 			</S.Bars>
-		</Section>
+		</C.Card>
 	);
 };

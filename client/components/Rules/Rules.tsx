@@ -2,11 +2,12 @@ import { useMemo } from 'react';
 
 import type { RulesConfig, Transaction } from 'Shared/types';
 
+import { PageHeader } from 'Components/PageHeader/PageHeader';
 import { useCategoryOptions } from 'Hooks/useCategoryOptions';
 import { useRulesConfig } from 'Hooks/useRulesConfig';
 import { useTransactions } from 'Hooks/useTransactions';
 import { decide } from 'Shared/categorization';
-import { Code, Muted, NumberCell, Section, SectionTitle, Small, Table } from 'Styles/primitives';
+import { Code, Muted, NumberCell, Section, Small, Table, TableCard } from 'Styles/primitives';
 import { maskAccount } from 'Utils/maskAccount';
 
 import { AddRuleForm } from './AddRuleForm/AddRuleForm';
@@ -81,14 +82,11 @@ export const Rules = () => {
 	return (
 		<>
 			<Section>
-				<SectionTitle>
-					Rules{unmapped > 0 && <S.Warning> · {unmapped} bank categories not mapped</S.Warning>}
-				</SectionTitle>
-				<Muted>
-					One list, checked top to bottom: the first row that fits a transaction decides its category. Savings
-					accounts come first, then specific rules (which override the bank), then the bank&apos;s own
-					category translated into our names. A manual move on the Transactions tab beats everything.
-				</Muted>
+				<PageHeader
+					actions={unmapped > 0 && <S.Warning>{unmapped} bank categories not mapped</S.Warning>}
+					description="Checked top to bottom: the first match sets a transaction's category. Savings accounts come first, and a manual move on Transactions beats everything."
+					title="Rules"
+				/>
 				<datalist id={CATEGORY_LIST_ID}>
 					{categoryOptions.map((option) => (
 						<option key={option} value={option} />
@@ -96,69 +94,79 @@ export const Rules = () => {
 				</datalist>
 				<AddRuleForm categoryListId={CATEGORY_LIST_ID} />
 
-				<Table>
-					<thead>
-						<tr>
-							<th>If the transaction…</th>
-							<th>…it goes to</th>
-							<th>Used</th>
-							<th>Why</th>
-							<th />
-						</tr>
-					</thead>
-					<tbody>
-						<S.GroupRow>
-							<td colSpan={5}>0 · Savings accounts (always first; edit them on the Savings tab)</td>
-						</S.GroupRow>
-						{config.savings.length === 0 && (
-							<tr>
-								<td colSpan={5}>
-									<Small>No savings accounts yet.</Small>
-								</td>
-							</tr>
-						)}
-						{config.savings.map((pot) => (
-							<tr key={pot.id}>
-								<td>
-									money to or from account <Code>{maskAccount(pot.account)}</Code>
-								</td>
-								<S.TargetCell>Savings</S.TargetCell>
-								<NumberCell>{usage.byPot.get(pot.id) ?? 0}</NumberCell>
-								<td>
-									<Small>{pot.name}. Never counted as spending or income.</Small>
-								</td>
-								<td />
-							</tr>
-						))}
+				<S.List>
+					<TableCard>
+						<Table>
+							<thead>
+								<tr>
+									<th>Match</th>
+									<th>Category</th>
+									<S.NumberHeader>Matches</S.NumberHeader>
+									<th>Note</th>
+									<th>
+										<S.VisuallyHidden>Actions</S.VisuallyHidden>
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								<S.GroupRow>
+									<td colSpan={5}>
+										Savings accounts <span>always first · edit them on the Savings tab</span>
+									</td>
+								</S.GroupRow>
+								{config.savings.length === 0 && (
+									<tr>
+										<td colSpan={5}>
+											<Small>No savings accounts yet.</Small>
+										</td>
+									</tr>
+								)}
+								{config.savings.map((pot) => (
+									<tr key={pot.id}>
+										<td>
+											To or from account <Code>{maskAccount(pot.account)}</Code>
+										</td>
+										<S.TargetCell>Savings</S.TargetCell>
+										<NumberCell>{usage.byPot.get(pot.id) ?? 0}</NumberCell>
+										<td>
+											<Small>{pot.name}</Small>
+										</td>
+										<td />
+									</tr>
+								))}
 
-						<S.GroupRow>
-							<td colSpan={5}>1 · Specific rules (override the bank)</td>
-						</S.GroupRow>
-						{config.rules.map((rule, index) => (
-							<RuleRow
-								categoryListId={CATEGORY_LIST_ID}
-								isFirst={index === 0}
-								isLast={index === config.rules.length - 1}
-								key={rule.id}
-								rule={rule}
-								usedBy={usage.byRule.get(rule.id) ?? 0}
-							/>
-						))}
+								<S.GroupRow>
+									<td colSpan={5}>
+										Your rules <span>override the bank&apos;s category</span>
+									</td>
+								</S.GroupRow>
+								{config.rules.map((rule, index) => (
+									<RuleRow
+										categoryListId={CATEGORY_LIST_ID}
+										isFirst={index === 0}
+										isLast={index === config.rules.length - 1}
+										key={rule.id}
+										rule={rule}
+										usedBy={usage.byRule.get(rule.id) ?? 0}
+									/>
+								))}
 
-						<S.GroupRow>
-							<td colSpan={5}>
-								2 · Otherwise, translate the bank&apos;s category into our name (editable)
-							</td>
-						</S.GroupRow>
-						{usage.bankRows.map((mapping) => (
-							<BankMappingRow
-								categoryOptions={categoryOptions}
-								key={mappingKey(mapping.source, mapping.bankCategory)}
-								mapping={mapping}
-							/>
-						))}
-					</tbody>
-				</Table>
+								<S.GroupRow>
+									<td colSpan={5}>
+										Bank categories <span>used when no rule matches</span>
+									</td>
+								</S.GroupRow>
+								{usage.bankRows.map((mapping) => (
+									<BankMappingRow
+										categoryOptions={categoryOptions}
+										key={mappingKey(mapping.source, mapping.bankCategory)}
+										mapping={mapping}
+									/>
+								))}
+							</tbody>
+						</Table>
+					</TableCard>
+				</S.List>
 			</Section>
 			<ManualMoves moves={manualMoves} />
 		</>

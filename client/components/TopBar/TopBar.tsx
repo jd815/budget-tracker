@@ -1,5 +1,6 @@
 import type { ChangeEvent } from 'react';
 
+import { Icon } from 'Components/Icon/Icon';
 import { useAppState } from 'Context/AppStateContext';
 import { useShownTransactions } from 'Hooks/useShownTransactions';
 import { DISPLAY_CURRENCIES, type DisplayCurrency } from 'Shared/currency';
@@ -44,20 +45,20 @@ export const TopBar = () => {
 
 	return (
 		<S.Bar>
-			<S.Title>Budget Tracker</S.Title>
-
-			<S.Search
-				aria-label="Search transactions"
-				onChange={handleSearchChange}
-				onFocus={handleSearchFocus}
-				placeholder="Search transactions: merchant, note, category, date, amount…"
-				type="search"
-				value={query}
-			/>
+			<S.SearchField>
+				<Icon name="search" />
+				<input
+					aria-label="Search transactions"
+					onChange={handleSearchChange}
+					onFocus={handleSearchFocus}
+					placeholder="Search merchant, note, category or amount"
+					type="search"
+					value={query}
+				/>
+			</S.SearchField>
 
 			<S.Controls>
 				<S.Control>
-					Period
 					<select aria-label="Period" onChange={handlePeriodChange} value={period}>
 						<optgroup label="Recent">
 							<option value={`month:${thisMonth}`}>This month ({monthLabel(thisMonth)})</option>
@@ -105,7 +106,6 @@ export const TopBar = () => {
 				)}
 
 				<S.Control>
-					Show in
 					<select aria-label="Display currency" onChange={handleCurrencyChange} value={displayCurrency}>
 						{DISPLAY_CURRENCIES.map((currency) => (
 							<option key={currency}>{currency}</option>

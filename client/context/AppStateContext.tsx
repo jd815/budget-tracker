@@ -6,7 +6,7 @@ import { createMicroContext } from 'Utils/createMicroContext';
 import { type CustomRange, localISO, type Period } from 'Utils/period';
 import { DEFAULT_SORT, type Sort } from 'Utils/sortRows';
 
-export const TABS = ['Import', 'Overview', 'Savings', 'Rules', 'Transactions', 'Hidden'] as const;
+export const TABS = ['Overview', 'Transactions', 'Savings', 'Rules', 'Hidden', 'Import'] as const;
 export type Tab = (typeof TABS)[number];
 
 export const ALL_CATEGORIES = 'all';

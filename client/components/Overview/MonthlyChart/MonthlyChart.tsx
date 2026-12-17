@@ -99,8 +99,8 @@ export const MonthlyChart = ({ transactions }: Props) => {
 			</C.Head>
 			<C.Note>
 				{isWidened && focus
-					? `The 12 months up to ${monthLabel(focus)}, which is highlighted. `
-					: 'Whole calendar months in the selected period. '}
+					? `12 months to ${monthLabel(focus)}, with ${monthLabel(focus)} highlighted. `
+					: 'Each calendar month in the selected period. '}
 				Savings and own transfers aren&apos;t counted.
 			</C.Note>
 

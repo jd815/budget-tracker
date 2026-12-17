@@ -142,7 +142,7 @@ Anything that talks to the outside world or parses a foreign format is an adapte
 - Report problems as `AppError`s with a specific code (`UNSUPPORTED_FILE`, `UPSTREAM_UNAVAILABLE`) and a message that names the cause ("Row 2: Invalid amount: \"lots\"").
 - Make I/O injectable for tests (`fetchLatestRates(currencies, fetchFn = fetch)`) and give network calls a timeout.
 - Send the minimum outside: the rates call sends only currency codes.
-- A new bank = a new adapter with its own `SOURCE`, a label in `shared/sources.ts`, and default mappings in `constants/default-rules.ts`.
+- A new bank = a new adapter with its own `SOURCE`, a label in `shared/sources.ts`, default mappings in `constants/default-rules.ts`, and a check in `statement-adapter.ts` that recognises its files (by content, never by file name).
 
 ## Configuration and logging
 

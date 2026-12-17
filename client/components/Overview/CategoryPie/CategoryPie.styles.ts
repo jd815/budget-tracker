@@ -16,8 +16,8 @@ export const Chart = styled.div`
 
 export const Rows = styled.ul`
 	display: grid;
-	flex: 1 1 200px;
-	gap: ${spacing.spacing50};
+	flex: 1 1 230px;
+	gap: 2px;
 	min-width: 0;
 	margin: 0;
 	padding: 0;
@@ -26,12 +26,12 @@ export const Rows = styled.ul`
 
 export const Row = styled.li<{ $isActive: boolean }>`
 	display: grid;
-	grid-template-columns: 10px 1fr auto 40px;
+	grid-template-columns: 8px 1fr auto 34px;
 	gap: ${spacing.spacing200};
 	align-items: center;
-	padding: ${spacing.spacing50} 6px;
+	padding: 5px 8px;
 	border-radius: ${radius.small};
-	background: ${({ $isActive }) => ($isActive ? colors.background : 'none')};
+	background: ${({ $isActive }) => ($isActive ? colors.surfaceMuted : 'none')};
 	font-size: ${fontSize.small};
 `;
 
@@ -48,7 +48,8 @@ export const Value = styled.span`
 `;
 
 export const Share = styled.span`
-	color: ${colors.muted};
+	color: ${colors.subtle};
+	font-variant-numeric: tabular-nums;
 	text-align: right;
 `;
 

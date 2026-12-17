@@ -17,7 +17,7 @@ export const BankMappingRow = ({ categoryOptions, mapping }: Props) => {
 	const cells = (
 		<>
 			<td>
-				{sourceLabel(mapping.source)} category is <Code>{mapping.bankCategory}</Code>
+				<Code>{mapping.bankCategory}</Code> <Small>{sourceLabel(mapping.source)}</Small>
 			</td>
 			<S.TargetCell>
 				<CategorySelect
@@ -31,7 +31,7 @@ export const BankMappingRow = ({ categoryOptions, mapping }: Props) => {
 			<NumberCell>{mapping.count}</NumberCell>
 			<td>
 				<Small>
-					{mapping.category ? 'Bank wording translated to our name' : 'No mapping yet: pick our name for it'}
+					{mapping.category ? '' : 'Not mapped: pick a category'}
 					{setCategoryMapping.isError && ` · ${setCategoryMapping.error.message}`}
 				</Small>
 			</td>

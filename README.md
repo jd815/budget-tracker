@@ -17,7 +17,9 @@ npm install
 npm run dev      # API on :3001, UI on http://localhost:5173
 ```
 
-Then open **Import** and upload a Česká spořitelna CSV export. Re-importing overlapping exports is safe; known transactions are skipped.
+Then open **Import** and upload a bank export: a Česká spořitelna CSV (current, savings or pension account), or a Revolut account statement saved as CSV. The format is recognised from the file. Re-importing overlapping exports is safe; known transactions are skipped.
+
+Revolut's export has no spending categories, so a Revolut card payment takes the category the same merchant has in your other transactions; anything still unknown is Uncategorised until a rule covers it.
 
 ## Scripts
 
@@ -49,7 +51,7 @@ server/                 Fastify API
   routes/               one plugin per resource; TypeBox schemas in routes/schemas/
   managers/             business logic, plain functions taking object params
   repositories/         the JSON-file database (atomic writes, serialised)
-  adapters/             outside formats: bank CSV parser, exchange-rate API
+  adapters/             outside formats: bank CSV parsers, exchange-rate API
   errors/               error codes, AppError, the central error handler
   constants/            config from the environment, default rules and bank mappings
 shared/                 code used by both sides: types, categories, categorisation, currency conversion
@@ -57,6 +59,8 @@ test/                   server tests: unit/ mirrors the source, functional/ driv
 ```
 
 How a transaction gets its category, first match wins: **manual move** › **savings account** › **rules** (merchant name, payee account, person transfer) › **bank category mapping** › the bank's own wording (flagged as unmapped).
+
+**Savings accounts** (set up on the Savings tab) never count as spending or income: neither transfers to or from them, nor anything in their own statements. Import a savings or pension account's statement too and the Savings tab adds its interest, interest tax and state contributions; a transfer seen from both sides counts once, and moving money into a pension fund inside the account doesn't count. Česká spořitelna pension exports don't name their account, so pick it on the Import page. Silver or gold bought in Revolut is savings too.
 
 ## Conventions
 

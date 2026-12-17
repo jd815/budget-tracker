@@ -1,20 +1,29 @@
 import type { ImportResult, Transaction } from '../../shared/types';
 import type { DbRepository } from '../repositories/db-repository';
 
-import { parseStatement } from '../adapters/ceska-sporitelna-csv-adapter';
+import { parseAnyStatement } from '../adapters/statement-adapter';
 import { ErrorCode, makeError } from '../errors/errors';
 import { requireText } from './validation';
 
 export const listTransactions = async ({ repo }: { repo: DbRepository }): Promise<Transaction[]> =>
 	(await repo.read()).transactions;
 
-/** Adds new transactions from a bank statement. Re-importing overlapping statements is safe: known ids are skipped. */
-export const importStatement = async ({ file, repo }: { file: Buffer; repo: DbRepository }): Promise<ImportResult> => {
+/** Adds new transactions from a bank statement (Česká spořitelna or Revolut). Re-importing overlapping statements is safe: known ids are skipped. */
+export const importStatement = async ({
+	account,
+	file,
+	repo,
+}: {
+	/** For statements that don't name their account (pension exports). */
+	account?: string;
+	file: Buffer;
+	repo: DbRepository;
+}): Promise<ImportResult> => {
 	if (file.length === 0) {
 		throw makeError(ErrorCode.Validation, 'The uploaded file is empty');
 	}
 
-	const incoming = parseStatement(file);
+	const incoming = parseAnyStatement(file, account);
 
 	return await repo.write((db) => {
 		const byId = new Map(db.transactions.map((transaction) => [transaction.id, transaction]));

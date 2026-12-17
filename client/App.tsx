@@ -46,20 +46,20 @@ export const App = () => {
 
 	return (
 		<S.Shell>
-			<TopBar />
-			<S.Body>
-				<Sidebar />
+			<Sidebar />
+			<S.Column>
+				<TopBar />
 				<S.Main>
 					<LoadErrors />
 					{missing.length > 0 && (
 						<Message $tone="error">
-							{missing.join(', ')} transactions are left out because there&apos;s no exchange rate for
-							them yet. Use Refresh rates on the Overview tab.
+							{missing.join(', ')} transactions are left out: there&apos;s no exchange rate for them yet.
+							Refresh the rates on the Overview.
 						</Message>
 					)}
 					<CurrentTab />
 				</S.Main>
-			</S.Body>
+			</S.Column>
 		</S.Shell>
 	);
 };
